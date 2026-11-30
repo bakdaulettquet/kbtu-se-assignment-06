@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Student Task Tracker</title>
+<style>
+  :root { --green:#2e7d32; --green-dark:#1b5e20; --green-light:#e8f5e9; --border:#c8e6c9; --text:#1f2933; --error:#b71c1c; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", Arial, sans-serif; background:#ffffff; color:var(--text); }
+  header { background:var(--green); color:#ffffff; padding:20px; text-align:center; }
+  header h1 { margin:0; font-size:1.6rem; }
+  main { max-width:620px; margin:24px auto; padding:0 16px; }
+  .card { background:#ffffff; border:1px solid var(--border); border-radius:10px; padding:20px; margin-bottom:20px; box-shadow:0 2px 6px rgba(46,125,50,.08); }
+  label { display:block; font-weight:600; margin:12px 0 4px; }
+  input, select { width:100%; padding:10px; border:1px solid var(--border); border-radius:6px; font-size:1rem; }
+  input:focus, select:focus { outline:2px solid var(--green); }
+  button { margin-top:16px; width:100%; padding:12px; background:var(--green); color:#fff; border:none; border-radius:6px; font-size:1rem; cursor:pointer; }
+  button:hover { background:var(--green-dark); }
+  #message { margin-top:12px; padding:10px; border-radius:6px; display:none; }
+  #message.error { display:block; background:#ffebee; color:var(--error); border:1px solid #ef9a9a; }
+  #message.success { display:block; background:var(--green-light); color:var(--green-dark); border:1px solid var(--border); }
+  ul { list-style:none; padding:0; margin:0; }
+  li { display:flex; justify-content:space-between; align-items:center; padding:10px; border-bottom:1px solid var(--border); }
+  li:last-child { border-bottom:none; }
+  .badge { background:var(--green-light); color:var(--green-dark); padding:2px 10px; border-radius:12px; font-size:.85rem; border:1px solid var(--border); }
+  .empty { color:#6b7c6e; text-align:center; }
+</style>
+</head>
+<body>
+<header><h1>Student Task Tracker</h1></header>
+<main>
+  <section class="card">
+    <h2>Add a task</h2>
+    <form id="taskForm" novalidate>
+      <label for="title">Task title (3-60 characters)</label>
+      <input id="title" type="text" maxlength="100" autocomplete="off">
+      <label for="dueDate">Due date</label>
+      <input id="dueDate" type="date">
+      <label for="priority">Priority</label>
+      <select id="priority">
+        <option value="Low">Low</option>
+        <option value="Medium" selected>Medium</option>
+        <option value="High">High</option>
+      </select>
+      <button type="submit">Add task</button>
+    </form>
+    <div id="message" role="alert"></div>
+  </section>
+  <section class="card">
+    <h2>My tasks</h2>
+    <ul id="taskList"></ul>
+  </section>
+</main>
+
+<script src="logic.js"></script>
+<script>
+  // ---------- UI output (only talks to the page) ----------
+  let tasks = [];
+  const form = document.getElementById("taskForm");
+  const list = document.getElementById("taskList");
+  const msg = document.getElementById("message");
+
+  function showMessage(lines, type) {
+    msg.className = type;
+    msg.textContent = lines.join(" "); // textContent: safe against XSS
+  }
+
+  function renderTasks() {
+    list.textContent = "";
+    if (tasks.length === 0) {
+      const li = document.createElement("li");
+      li.className = "empty";
+      li.textContent = "No tasks yet.";
+      list.appendChild(li);
+      return;
+    }
+    for (const t of tasks) {
+      const li = document.createElement("li");
+      const text = document.createElement("span");
+      text.textContent = t.title + " (due " + t.dueDate + ")";
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = t.priority;
+      li.append(text, badge);
+      list.appendChild(li);
+    }
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const input = {
+      title: document.getElementById("title").value,
+      dueDate: document.getElementById("dueDate").value,
+      priority: document.getElementById("priority").value
+    };
+    const result = addTask(tasks, input, getToday());
+    if (!result.ok) { showMessage(result.errors, "error"); return; }
+    tasks = result.tasks;
+    renderTasks();
+    showMessage(["Task added."], "success");
+    form.reset();
+  });
+
+  renderTasks();
+</script>
+</body>
+</html>
